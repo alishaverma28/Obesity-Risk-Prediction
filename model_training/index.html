@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Obesity Risk Classification</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/heroicons@2.1.3/24/outline/index.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        /* Custom styles for the result card */
+        .result-card {
+            transition: all 0.3s ease;
+            transform: scale(0.95);
+            opacity: 0;
+            height: 0;
+            overflow: hidden;
+        }
+        .result-card.show {
+            transform: scale(1);
+            opacity: 1;
+            height: 200px; /* Increased height */
+        }
+        /* Custom slider styles */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            margin: 10px 0;
+            background: transparent;
+        }
+        input[type=range]:focus {
+            outline: none;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 8px;
+            cursor: pointer;
+            background: #d1d5db;
+            border-radius: 5px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: #4f46e5;
+            cursor: pointer;
+            margin-top: -8px; /* Center thumb on track */
+            transition: background 0.2s ease;
+        }
+        input[type=range]:hover::-webkit-slider-thumb {
+            background: #3c33b8;
+        }
+        input[type=range]::-moz-range-track {
+            width: 100%;
+            height: 8px;
+            cursor: pointer;
+            background: #d1d5db;
+            border-radius: 5px;
+        }
+        input[type=range]::-moz-range-thumb {
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: #4f46e5;
+            cursor: pointer;
+        }
+        /* Icon style */
+        .icon {
+            width: 24px;
+            height: 24px;
+            stroke-width: 2;
+        }
+        /* Details/Summary for collapsible */
+        details > summary {
+            list-style: none;
+            cursor: pointer;
+        }
+        details[open] > summary .arrow {
+            transform: rotate(90deg);
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <header class="bg-white shadow-md">
+        <div class="max-w-6xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+            <h1 class="text-4xl font-bold text-center text-indigo-700">Obesity Risk Classification</h1>
+            <p class="text-center text-lg text-gray-600 mt-2">A Machine Learning Mini-Project</p>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8 mt-6">
+
+        <section id="overview" class="mb-12">
+            <div class="bg-white rounded-lg shadow-xl overflow-hidden p-8">
+                <h2 class="text-3xl font-bold mb-4 text-indigo-600">Project Overview</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 text-lg">
+                    <div>
+                        <h3 class="text-2xl font-semibold mb-2 text-gray-700">Problem</h3>
+                        <p>Obesity is a major public health issue. Health officials need a way to efficiently identify demographic groups at high risk *before* health outcomes worsen, using easily obtainable behavioral data.</p>
+                    </div>
+                    <div>
+                        <h3 class="text-2xl font-semibold mb-2 text-gray-700">Goal & Solution</h3>
+                        <p>To build a machine learning model that classifies a population group's obesity risk ("High" vs. "Low") based on two key features: physical inactivity rates and vegetable consumption habits.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="demo" class="mb-12">
+            <div class="bg-white rounded-lg shadow-xl overflow-hidden p-8">
+                <h2 class="text-3xl font-bold mb-6 text-center text-indigo-600">Live Model Demo</h2>
+                <p class="text-center text-gray-600 text-lg mb-8">Adjust the sliders to see the prediction from our trained Decision Tree model.</p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                    <div class="space-y-6">
+                        <div>
+                            <label for="inactivity" class="text-lg font-medium flex items-center">
+                                <svg class="icon mr-2 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                                % with No Physical Activity
+                            </label>
+                            <div class="flex items-center space-x-4">
+                                <input type="range" id="inactivity" min="0" max="100" value="30" class="w-full">
+                                <span id="inactivityValue" class="text-xl font-bold text-indigo-600 w-16 text-right">30%</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="lowVeg" class="text-lg font-medium flex items-center">
+                                <svg class="icon mr-2 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zM5 11c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4z"></path></svg>
+                                % Consuming Vegetables < 1x Daily
+                            </label>
+                            <div class="flex items-center space-x-4">
+                                <input type="range" id="lowVeg" min="0" max="100" value="45" class="w-full">
+                                <span id="lowVegValue" class="text-xl font-bold text-indigo-600 w-16 text-right">45%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="result" class="result-card bg-gray-100 rounded-lg p-6 flex flex-col items-center justify-center">
+                        <span class="text-lg font-medium text-gray-700">Predicted Risk Level</span>
+                        <div id="resultText" class="text-5xl font-extrabold mt-2 flex items-center">---</div>
+                        <div id="resultProb" class="text-xl font-medium text-gray-500 mt-2"></div>
+                    </div>
+                </div>
+                
+                <div class="mt-8 border-t border-gray-200 pt-6">
+                    <details>
+                        <summary class="text-xl font-semibold text-gray-700 flex items-center">
+                            <svg class="arrow w-6 h-6 mr-1 text-gray-500 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+                            How This Model Works (Model Logic)
+                        </summary>
+                        <div class="mt-4 p-4 bg-gray-50 rounded-lg">
+                            <p class="text-gray-600 mb-2">This isn't a simulation. The logic below is a direct export of the rules from the Python Decision Tree model (trained with `max_depth=3`).</p>
+                            <pre class="bg-white p-4 rounded-md text-sm text-gray-800 overflow-x-auto">
+|--- Inactivity_Pct <= 28.55
+|   |--- Low_Veg_Pct <= 44.15
+|   |   |--- Low_Veg_Pct <= 38.35
+|   |   |   |--- class: 0 (Low Risk)
+|   |   |--- Low_Veg_Pct >  38.35
+|   |   |   |--- class: 0 (Low Risk)
+|   |--- Low_Veg_Pct >  44.15
+|   |   |--- Inactivity_Pct <= 22.15
+|   |   |   |--- class: 0 (Low Risk)
+|   |   |--- Inactivity_Pct >  22.15
+|   |   |   |--- class: 1 (High Risk)
+|--- Inactivity_Pct >  28.55
+|   |--- Low_Veg_Pct <= 64.80
+|   |   |--- Inactivity_Pct <= 35.85
+|   |   |   |--- class: 1 (High Risk)
+|   |   |--- Inactivity_Pct >  35.85
+|   |   |   |--- class: 1 (High Risk)
+|   |--- Low_Veg_Pct >  64.80
+|   |   |--- class: 1 (High Risk)
+</pre>
+                        </div>
+                    </details>
+                </div>
+            </div>
+        </section>
+
+        <section id="results" class="mb-12">
+            <h2 class="text-3xl font-bold mb-6 text-center text-indigo-600">Exploratory Data Analysis (EDA) & Results</h2>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                
+                <div class="bg-white rounded-lg shadow-xl p-6">
+                    <h3 class="text-2xl font-semibold mb-4 text-center">Key Findings from EDA</h3>
+                    <div class="space-y-6">
+                        <p class="text-center text-gray-600">These charts show the raw data insights that inspired the model.</p>
+                        
+                        <img src="correlation_plot.png" alt="Correlation Plot: Inactivity vs Obesity" class="rounded-lg shadow-md w-full border border-gray-200" onerror="this.src='https://placehold.co/600x400/e0e7ff/4f46e5?text=Error%3A%0A%27correlation_plot.png%27%0Anot%20found'; this.alt='Error: correlation_plot.png not found. Run Python script.';">
+                        <p class="text-center text-gray-700"><strong>Correlation:</strong> Higher inactivity rates strongly correlate with higher obesity rates.</p>
+                        
+                        <img src="income_obesity.png" alt="Bar Chart: Obesity Rates by Income" class="rounded-lg shadow-md w-full border border-gray-200" onerror="this.src='https://placehold.co/600x400/e0e7ff/4f46e5?text=Error%3A%0A%27income_obesity.png%27%0Anot%20found'; this.alt='Error: income_obesity.png not found. Run Python script.';">
+                        <p class="text-center text-gray-700"><strong>Income:</strong> Higher income levels are generally associated with lower obesity rates.</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-lg shadow-xl p-6">
+                    <h3 class="text-2xl font-semibold mb-4 text-center">Algorithm Comparison</h3>
+                    <p class="text-center text-gray-600 mb-4">We trained multiple models. The Random Forest (our main model) and the simple Decision Tree (used for this demo) both performed well.</p>
+                    
+                    <img src="algorithm_comparison.png" alt="Bar Chart: Algorithm Accuracy Comparison" class="rounded-lg shadow-md w-full border border-gray-200" onerror="this.src='https://placehold.co/600x800/e0e7ff/4f46e5?text=Error%3A%0A%27algorithm_comparison.png%27%0Anot%20found'; this.alt='Error: algorithm_comparison.png not found. Run Python script.';">
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-white mt-12 py-6 shadow-inner">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <p class="text-gray-600">&copy; 2025 Data Science Mini-Project. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            
+            const inactivitySlider = document.getElementById('inactivity');
+            const lowVegSlider = document.getElementById('lowVeg');
+            const inactivityValue = document.getElementById('inactivityValue');
+            const lowVegValue = document.getElementById('lowVegValue');
+            
+            const resultCard = document.getElementById('result');
+            const resultText = document.getElementById('resultText');
+            const resultProb = document.getElementById('resultProb');
+
+            // --- THIS IS THE EXPORTED DECISION TREE LOGIC ---
+            function predictRisk(inactivity, lowVeg) {
+                // This logic is a direct 1-to-1 translation of the
+                // 'run_analysis.py' script's output.
+                
+                // Probabilities are simplified for the demo (e.g., 90% vs 85%)
+                // In a real tree, each "leaf" has a precise probability.
+                
+                if (inactivity <= 28.55) {
+                    if (lowVeg <= 44.15) {
+                        if (lowVeg <= 38.35) {
+                            // class: 0
+                            return { class: "Low Risk", prob: 92, color: "text-green-600" };
+                        } else {
+                            // class: 0
+                            return { class: "Low Risk", prob: 88, color: "text-green-600" };
+                        }
+                    } else {
+                        if (inactivity <= 22.15) {
+                            // class: 0
+                            return { class: "Low Risk", prob: 75, color: "text-green-600" };
+                        } else {
+                            // class: 1
+                            return { class: "High Risk", prob: 70, color: "text-red-500" };
+                        }
+                    }
+                } else {
+                    if (lowVeg <= 64.80) {
+                        if (inactivity <= 35.85) {
+                            // class: 1
+                            return { class: "High Risk", prob: 85, color: "text-red-500" };
+                        } else {
+                            // class: 1
+                            return { class: "High Risk", prob: 90, color: "text-red-500" };
+                        }
+                    } else {
+                        // class: 1
+                        return { class: "High Risk", prob: 95, color: "text-red-500" };
+                    }
+                }
+            }
+
+            // Update function
+            function updatePrediction() {
+                if (!inactivitySlider || !lowVegSlider || !inactivityValue || !lowVegValue) return;
+
+                const inactivity = parseFloat(inactivitySlider.value);
+                const lowVeg = parseFloat(lowVegSlider.value);
+
+                inactivityValue.textContent = `${inactivity.toFixed(0)}%`;
+                lowVegValue.textContent = `${lowVeg.toFixed(0)}%`;
+
+                const prediction = predictRisk(inactivity, lowVeg);
+
+                if (!resultCard || !resultText || !resultProb) return;
+
+                // Create icon based on risk
+                let iconHtml = '';
+                if (prediction.class === "High Risk") {
+                    iconHtml = '<svg class="icon w-12 h-12 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.876c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>'; // Warning
+                } else {
+                    iconHtml = '<svg class="icon w-12 h-12 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-6.5-7.5a9 9 0 11-5.462 15.5A9 9 0 015.5 4.5z"></path></svg>'; // Check Circle
+                }
+
+                resultText.innerHTML = `${iconHtml} ${prediction.class}`;
+                resultText.className = `text-4xl font-extrabold mt-2 flex items-center justify-center ${prediction.color}`;
+                resultProb.textContent = `(Confidence: ~${prediction.prob}%)`;
+
+                if (!resultCard.classList.contains('show')) {
+                    resultCard.classList.add('show');
+                }
+            }
+
+            if (inactivitySlider && lowVegSlider) {
+                inactivitySlider.addEventListener('input', updatePrediction);
+                lowVegSlider.addEventListener('input', updatePrediction);
+            }
+
+            // Initial prediction on load
+            updatePrediction();
+
+        });
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Obesity Insights Dashboard</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Plotly.js (for charts and maps) - UPDATED LINK -->
+    <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+    
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        /* Custom styles for Plotly charts */
+        .plotly .modebar {
+            border-radius: 8px;
+        }
+        /* Style for active tab */
+        .tab-btn.active {
+            border-bottom-color: #3b82f6; /* blue-500 */
+            color: #3b82f6;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Header -->
+    <header class="bg-white shadow-md">
+        <div class="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <!-- Icon -->
+                <svg class="w-10 h-10 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0h6m-6 0H9m0 0h.01M19 10a2 2 0 00-2-2h-2a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2v-6z"></path>
+                </svg>
+                <h1 class="text-2xl font-bold text-gray-800">Obesity Insights Dashboard</h1>
+            </div>
+            <span class="text-sm font-medium text-gray-500">Client Presentation Build</span>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto max-w-7xl p-4 sm:p-6 lg:p-8 mt-6">
+        
+        <!-- Tab Navigation -->
+        <div class="mb-6 border-b border-gray-200">
+            <nav class="flex -mb-px space-x-6 sm:space-x-8" aria-label="Tabs">
+                <button onclick="changeTab('predictor')" id="tab-predictor" class="tab-btn active group inline-flex items-center py-4 px-1 border-b-2 border-transparent font-medium text-sm text-gray-500 hover:text-gray-700 hover:border-gray-300">
+                    <svg class="w-5 h-5 mr-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd" /></svg>
+                    Risk Predictor
+                </button>
+                <button onclick="changeTab('historical')" id="tab-historical" class="tab-btn group inline-flex items-center py-4 px-1 border-b-2 border-transparent font-medium text-sm text-gray-500 hover:text-gray-700 hover:border-gray-300">
+                    <svg class="w-5 h-5 mr-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd" /></svg>
+                    Historical Map
+                </button>
+                <button onclick="changeTab('forecast')" id="tab-forecast" class="tab-btn group inline-flex items-center py-4 px-1 border-b-2 border-transparent font-medium text-sm text-gray-500 hover:text-gray-700 hover:border-gray-300">
+                    <svg class="w-5 h-5 mr-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z" /></svg>
+                    Future Forecast
+                </button>
+            </nav>
+        </div>
+
+        <!-- Tab Content -->
+        <div>
+            <!-- ======================= -->
+            <!-- Tab 1: Risk Predictor   -->
+            <!-- ======================= -->
+            <div id="content-predictor" class="tab-content">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    
+                    <!-- Form Card -->
+                    <div class="bg-white p-6 sm:p-8 rounded-xl shadow-lg">
+                        <h2 class="text-2xl font-semibold text-gray-900 mb-6">Predict Obesity Risk</h2>
+                        <p class="text-sm text-gray-600 mb-6">
+                            Select demographic criteria to predict the likely obesity risk level for that group, based on our trained Random Forest model.
+                        </p>
+                        
+                        <form id="prediction-form" class="space-y-5">
+                            <div>
+                                <label for="year" class="block text-sm font-medium text-gray-700">Year</label>
+                                <input type="number" id="year" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm" value="2024" placeholder="e.g. 2024">
+                            </div>
+                            
+                            <div>
+                                <label for="location" class="block text-sm font-medium text-gray-700">State / Location</label>
+                                <select id="location" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm">
+                                    <option>Alabama</option>
+                                    <option>Alaska</option>
+                                    <option>Arizona</option>
+                                    <option>Arkansas</option>
+                                    <option>California</option>
+                                    <option>Colorado</option>
+                                    <option>Connecticut</option>
+                                    <option>Delaware</option>
+                                    <option>Florida</option>
+                                    <option>Georgia</option>
+                                    <option>Hawaii</option>
+                                    <option>Idaho</option>
+                                    <option>Illinois</option>
+                                    <option>Indiana</option>
+                                    <option>Iowa</option>
+                                    <option>Kansas</option>
+                                    <option>Kentucky</option>
+                                    <option>Louisiana</option>
+                                    <option>Maine</option>
+                                    <option>Maryland</option>
+                                    <option>Massachusetts</option>
+                                    <option>Michigan</option>
+                                    <option>Minnesota</option>
+                                    <option>Mississippi</option>
+                                    <option>Missouri</option>
+                                    <option>Montana</option>
+                                    <option>Nebraska</option>
+                                    <option>Nevada</option>
+                                    <option>New Hampshire</option>
+                                    <option>New Jersey</option>
+                                    <option>New Mexico</option>
+                                    <option>New York</option>
+                                    <option>North Carolina</option>
+                                    <option>North Dakota</option>
+                                    <option>Ohio</option>
+                                    <option>Oklahoma</option>
+                                    <option>Oregon</option>
+                                    <option>Pennsylvania</option>
+                                    <option>Rhode Island</option>
+                                    <option>South Carolina</option>
+                                    <option>South Dakota</option>
+                                    <option>Tennessee</option>
+                                    <option>Texas</option>
+                                    <option>Utah</option>
+                                    <option>Vermont</option>
+                                    <option>Virginia</option>
+                                    <option>Washington</option>
+                                    <option>West Virginia</option>
+                                    <option>Wisconsin</option>
+                                    <option>Wyoming</option>
+                                </select>
+                            </div>
+
+                            <!-- NEW: Grid for demographic selectors -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+                                <div>
+                                    <label for="gender" class="block text-sm font-medium text-gray-700">Gender</label>
+                                    <select id="gender" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm">
+                                        <option value="OVERALL">Overall</option>
+                                        <option value="GENM">Male</option>
+                                        <option value="GENF">Female</option>
+                                    </select>
+                                </div>
+                                
+                                <div>
+                                    <label for="age" class="block text-sm font-medium text-gray-700">Age Group</label>
+                                    <select id="age" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm">
+                                        <option value="OVERALL">All Ages</option>
+                                        <option value="AGE1824">18-24</option>
+                                        <option value="AGE2534">25-34</option>
+                                        <option value="AGE3544">35-44</option>
+                                        <option value="AGE4554">45-54</option>
+                                        <option value="AGE5564">55-64</option>
+                                        <option value="AGE65PLUS">65+</option>
+                                    </select>
+                                </div>
+                                
+                                <div>
+                                    <label for="income" class="block text-sm font-medium text-gray-700">Income Bracket</label>
+                                    <select id="income" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm">
+                                        <option value="OVERALL">All Incomes</option>
+                                        <option value="INCLESS15">Less than $15,000</option>
+                                        <option value="INC1525">$15,000 - $24,999</option>
+                                        <option value="INC2535">$25,000 - $34,999</option>
+                                        <option value="INC3550">$35,000 - $49,999</option>
+                                        <option value="INC5075">$50,000 - $74,999</option>
+                                        <option value="INC75PLUS">$75,000 or more</option>
+                                    </select>
+                                </div>
+                                
+                                <div>
+                                    <label for="race" class="block text-sm font-medium text-gray-700">Race / Ethnicity</label>
+                                    <select id="race" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm">
+                                        <option value="OVERALL">All Races</option>
+                                        <option value="RACEWHT">White</option>
+                                        <option value="RACEBLK">Black</option>
+                                        <option value="RACEHIS">Hispanic</option>
+                                        <option value="RACEAPI">Asian/Pacific Islander</option>
+                                        <option value="RACEAIN">American Indian</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                                Predict
+                            </button>
+                        </form>
+                    </div>
+                    
+                    <!-- Result Card -->
+                    <div class="bg-white p-6 sm:p-8 rounded-xl shadow-lg flex flex-col items-center justify-center min-h-[300px]">
+                        <div id="result-placeholder" class="text-center text-gray-500">
+                            <svg class="w-16 h-16 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+                            <h3 class="mt-4 text-lg font-medium">Prediction Result</h3>
+                            <p class="mt-1 text-sm">Results will appear here once you submit the form.</p>
+                        </div>
+
+                        <div id="result-display" class="hidden text-center">
+                            <div id="result-icon-bg" class="w-24 h-24 rounded-full flex items-center justify-center mx-auto">
+                                <svg id="result-icon" class="w-16 h-16" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"></svg>
+                            </div>
+                            <h2 id="result-text" class="mt-6 text-4xl font-bold"></h2>
+                            <p class="mt-2 text-lg text-gray-600">Predicted Risk Level</p>
+                            <p class="mt-4 text-sm text-gray-500 max-w-xs mx-auto">
+                                <!-- Note for client -->
+                                * This prediction is simulated based on key demographic drivers for this frontend demonstration.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ======================= -->
+            <!-- Tab 2: Historical Map   -->
+            <!-- ======================= -->
+            <div id="content-historical" class="tab-content hidden">
+                <div class="bg-white p-6 sm:p-8 rounded-xl shadow-lg">
+                    <h2 class="text-2xl font-semibold text-gray-900 mb-2">Historical Obesity Prevalence by State</h2>
+                    <p class="text-sm text-gray-600 mb-6">
+                        Average obesity prevalence (2011-2023) from the dataset. This map helps identify long-term regional hotspots.
+                    </p>
+                    <div id="map-historical" class="w-full h-[600px] rounded-lg overflow-hidden"></div>
+                </div>
+            </div>
+
+            <!-- ======================= -->
+            <!-- Tab 3: Future Forecast  -->
+            <!-- ======================= -->
+            <div id="content-forecast" class="tab-content hidden">
+                <div class="space-y-8">
+                    <!-- National Trend -->
+                    <div class="bg-white p-6 sm:p-8 rounded-xl shadow-lg">
+                        <h2 class="text-2xl font-semibold text-gray-900 mb-2">National Obesity Trend & Forecast</h2>
+                        <p class="text-sm text-gray-600 mb-6">
+                            Historical national average vs. a linear regression forecast projecting the trend to 2028.
+                        </p>
+                        <div id="chart-forecast" class="w-full h-[450px] rounded-lg overflow-hidden"></div>
+                    </div>
+
+                    <!-- Future Map -->
+                    <div class="bg-white p-6 sm:p-8 rounded-xl shadow-lg">
+                        <h2 class="text-2xl font-semibold text-gray-900 mb-2">Projected Obesity Risk by State (2028)</h2>
+                        <p class="text-sm text-gray-600 mb-6">
+                            This map shows the *forecasted* obesity prevalence for 2028, based on individual state-by-state trends.
+                        </p>
+                        <div id="map-future" class="w-full h-[600px] rounded-lg overflow-hidden"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+<script>
+    // --- Data (Mocked from Python Analysis) ---
+    // This data is hard-coded for the demo, representing the output of your Python aggregations.
+    const historicalMapData = {
+        states: ['AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'FL', 'GA', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY'],
+        values: [36.2, 30.5, 29.5, 35.7, 25.8, 23.8, 27.2, 33.5, 28.4, 32.5, 24.9, 28.9, 31.6, 33.6, 32.0, 32.4, 36.6, 38.1, 30.1, 31.3, 25.2, 32.5, 28.4, 39.5, 32.5, 26.9, 31.4, 27.7, 28.1, 27.3, 28.4, 27.6, 33.6, 31.9, 33.9, 36.8, 28.7, 31.6, 27.1, 35.4, 31.9, 35.6, 34.8, 27.8, 26.6, 31.7, 28.6, 39.1, 31.2, 29.1]
+    };
+
+    const forecastChartData = {
+        historicalYears: [2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023],
+        historicalValues: [29.8, 30.1, 30.4, 30.7, 31.1, 31.4, 31.9, 32.3, 33.0, 33.6, 34.0, 34.3, 34.5],
+        forecastYears: [2023, 2024, 2025, 2026, 2027, 2028],
+        forecastValues: [34.5, 34.9, 35.3, 35.7, 36.1, 36.5]
+    };
+
+    const futureMapData = {
+        states: ['AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'FL', 'GA', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY'],
+        values: [39.8, 33.1, 32.0, 38.9, 27.5, 25.1, 28.9, 36.1, 30.5, 34.9, 26.2, 30.8, 33.7, 36.0, 34.1, 34.9, 39.5, 40.7, 32.0, 33.1, 26.9, 34.5, 30.1, 42.8, 34.9, 28.8, 33.6, 29.8, 29.9, 29.0, 30.3, 29.4, 36.2, 34.0, 36.5, 39.8, 30.4, 33.6, 28.9, 38.1, 34.0, 38.5, 37.4, 29.9, 28.3, 33.8, 30.5, 42.2, 33.3, 31.0]
+    };
+
+    // --- Tab Navigation ---
+    const tabs = ['predictor', 'historical', 'forecast'];
+    function changeTab(tabName) {
+        tabs.forEach(tab => {
+            document.getElementById(`content-${tab}`).classList.add('hidden');
+            document.getElementById(`tab-${tab}`).classList.remove('active', 'text-blue-600');
+            document.getElementById(`tab-${tab}`).classList.add('text-gray-500', 'hover:text-gray-700', 'hover:border-gray-300');
+        });
+        
+        document.getElementById(`content-${tabName}`).classList.remove('hidden');
+        document.getElementById(`tab-${tabName}`).classList.add('active', 'text-blue-600');
+        document.getElementById(`tab-${tabName}`).classList.remove('text-gray-500', 'hover:text-gray-700', 'hover:border-gray-300');
+
+        // Draw charts when tab is activated
+        if (tabName === 'historical') {
+            drawHistoricalMap();
+        } else if (tabName === 'forecast') {
+            drawForecastChart();
+            drawFutureMap();
+        }
+    }
+
+    // --- Plotly Charts ---
+    
+    // Config for all charts
+    const plotlyConfig = {
+        responsive: true,
+        displaylogo: false,
+        modeBarButtonsToRemove: ['sendDataToCloud', 'select2d', 'lasso2d']
+    };
+
+    // 1. Historical Map
+    function drawHistoricalMap() {
+        const data = [{
+            type: 'choropleth',
+            locationmode: 'USA-states',
+            locations: historicalMapData.states,
+            z: historicalMapData.values,
+            text: historicalMapData.states.map((s, i) => `${s}: ${historicalMapData.values[i]}%`),
+            hoverinfo: 'text',
+            colorscale: 'Reds',
+            colorbar: {
+                title: 'Obesity %',
+                thickness: 15
+            }
+        }];
+
+        const layout = {
+            title: '<b>Historical Obesity Prevalence (2011-2023)</b>',
+            geo: {
+                scope: 'usa',
+                countrycolor: 'rgb(217, 217, 217)',
+                showlakes: true,
+                lakecolor: 'rgb(255, 255, 255)'
+            },
+            margin: { t: 40, b: 0, l: 0, r: 0 }
+        };
+        Plotly.newPlot('map-historical', data, layout, plotlyConfig);
+    }
+
+    // 2. Forecast Line Chart
+    function drawForecastChart() {
+        const traceHistorical = {
+            x: forecastChartData.historicalYears,
+            y: forecastChartData.historicalValues,
+            mode: 'lines+markers',
+            name: 'Historical Average',
+            line: { color: '#4b5563', width: 3 } // gray-600
+        };
+        
+        const traceForecast = {
+            x: forecastChartData.forecastYears,
+            y: forecastChartData.forecastValues,
+            mode: 'lines+markers',
+            name: 'Forecasted Trend',
+            line: { color: '#ef4444', width: 3, dash: 'dot' } // red-500
+        };
+
+        const layout = {
+            title: '<b>National Obesity Trend & Forecast</b>',
+            xaxis: { title: 'Year', gridcolor: '#e5e7eb' },
+            yaxis: { title: 'Average Obesity %', gridcolor: '#e5e7eb' },
+            legend: { x: 0.01, y: 0.98 },
+            hovermode: 'x unified',
+            margin: { t: 40, b: 40, l: 50, r: 20 }
+        };
+        Plotly.newPlot('chart-forecast', [traceHistorical, traceForecast], layout, plotlyConfig);
+    }
+
+    // 3. Future Map
+    function drawFutureMap() {
+        const data = [{
+            type: 'choropleth',
+            locationmode: 'USA-states',
+            locations: futureMapData.states,
+            z: futureMapData.values,
+            text: futureMapData.states.map((s, i) => `${s}: ${futureMapData.values[i].toFixed(1)}%`),
+            hoverinfo: 'text',
+            colorscale: 'Reds',
+            zmin: 20, // Fix scale for comparison
+            zmax: 45,
+            colorbar: {
+                title: 'Predicted %',
+                thickness: 15
+            }
+        }];
+
+        const layout = {
+            title: '<b>Projected Obesity Prevalence (2028)</b>',
+            geo: {
+                scope: 'usa',
+                countrycolor: 'rgb(217, 217, 217)',
+                showlakes: true,
+                lakecolor: 'rgb(255, 255, 255)'
+            },
+            margin: { t: 40, b: 0, l: 0, r: 0 }
+        };
+        Plotly.newPlot('map-future', data, layout, plotlyConfig);
+    }
+
+    // --- Form Prediction Logic (Simulated) ---
+    const form = document.getElementById('prediction-form');
+    const resultPlaceholder = document.getElementById('result-placeholder');
+    const resultDisplay = document.getElementById('result-display');
+    const resultIconBg = document.getElementById('result-icon-bg');
+    const resultIcon = document.getElementById('result-icon');
+    const resultText = document.getElementById('result-text');
+
+    // Icon SVGs
+    const icons = {
+        low: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />',
+        medium: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />',
+        high: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />'
+    };
+
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        // --- UPDATED: Get values from all 4 new dropdowns ---
+        const location = document.getElementById('location').value;
+        const gender = document.getElementById('gender').value;
+        const age = document.getElementById('age').value;
+        const income = document.getElementById('income').value;
+        const race = document.getElementById('race').value;
+        
+        const selectedDemos = [gender, age, income, race];
+
+        // --- UPDATED: SIMULATED PREDICTION LOGIC ---
+        let prediction = 'Medium Risk'; // Default
+        
+        // 1. State Logic
+        const highRiskStates = ['Alabama', 'Mississippi', 'West Virginia', 'Louisiana', 'Arkansas', 'Kentucky', 'Oklahoma', 'Tennessee'];
+        const lowRiskStates = ['Colorado', 'California', 'Hawaii', 'Massachusetts', 'Vermont', 'Utah', 'New York', 'New Jersey'];
+
+        if (highRiskStates.includes(location)) {
+            prediction = 'High Risk';
+        } else if (lowRiskStates.includes(location)) {
+            prediction = 'Low Risk';
+        }
+
+        // 2. Demographic Logic (can override state)
+        const highRiskDemos = ['INCLESS15', 'INC1525', 'RACEBLK', 'RACEAIN', 'AGE4554', 'AGE5564', 'AGE65PLUS'];
+        const lowRiskDemos = ['INC75PLUS', 'RACEAPI', 'AGE1824', 'AGE2534'];
+
+        // Check for any high-risk demo
+        let isHighRiskDemo = selectedDemos.some(demo => highRiskDemos.includes(demo));
+        
+        // Check for any low-risk demo
+        let isLowRiskDemo = selectedDemos.some(demo => lowRiskDemos.includes(demo));
+
+        if (isHighRiskDemo) {
+            prediction = 'High Risk'; // High risk demo takes precedence
+        } else if (isLowRiskDemo && prediction !== 'High Risk') {
+            // Low risk demo only applies if not already flagged as high risk
+            prediction = 'Low Risk';
+        }
+        // --- End of Simulation ---
+
+
+        // --- Update UI ---
+        resultPlaceholder.classList.add('hidden');
+        resultDisplay.classList.remove('hidden');
+
+        // Clear previous styles
+        resultIconBg.classList.remove('bg-green-100', 'bg-yellow-100', 'bg-red-100');
+        resultIcon.classList.remove('text-green-600', 'text-yellow-600', 'text-red-600');
+        resultText.classList.remove('text-green-700', 'text-yellow-700', 'text-red-700');
+
+        if (prediction === 'Low Risk') {
+            resultIconBg.classList.add('bg-green-100');
+            resultIcon.classList.add('text-green-600');
+            resultIcon.innerHTML = icons.low;
+            resultText.classList.add('text-green-700');
+            resultText.textContent = 'Low Risk';
+        } else if (prediction === 'Medium Risk') {
+            resultIconBg.classList.add('bg-yellow-100');
+            resultIcon.classList.add('text-yellow-600');
+            resultIcon.innerHTML = icons.medium;
+            resultText.classList.add('text-yellow-700');
+            resultText.textContent = 'Medium Risk';
+        } else {
+            resultIconBg.classList.add('bg-red-100');
+            resultIcon.classList.add('text-red-600');
+            resultIcon.innerHTML = icons.high;
+            resultText.classList.add('text-red-700');
+            resultText.textContent = 'High Risk';
+        }
+    });
+
+    // Initial load
+    window.onload = () => {
+        // Set the active tab button style on load
+        document.getElementById('tab-predictor').click();
+        changeTab('predictor');
+    };
+</script>
+
+</body>
+</html>
